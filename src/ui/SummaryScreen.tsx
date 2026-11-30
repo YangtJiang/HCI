@@ -1,5 +1,6 @@
 import { canUndo, replacementFor, type Session } from '../session/session';
 import type { Dispatch } from './common';
+import { pick } from '../i18n';
 
 export function SummaryScreen({ session, dispatch }: { session: Session; dispatch: Dispatch }) {
   const done = new Set(session.doneIds);
@@ -13,9 +14,9 @@ export function SummaryScreen({ session, dispatch }: { session: Session; dispatc
         <p className="summary__check" aria-hidden>
           {all ? '✓' : '–'}
         </p>
-        <h1 className="title">{all ? 'Workout complete' : 'Workout ended'}</h1>
+        <h1 className="title">{all ? pick('Workout complete', '训练完成') : pick('Workout ended', '训练结束')}</h1>
         <p className="meta">
-          {done.size} of {total} exercises{minutes ? ` · ${minutes} min` : ''}
+          {pick(`${done.size} of ${total} exercises`, `完成 ${done.size}/${total} 个动作`)}{minutes ? pick(` · ${minutes} min`, ` · ${minutes} 分钟`) : ''}
         </p>
       </div>
 
@@ -28,7 +29,7 @@ export function SummaryScreen({ session, dispatch }: { session: Session; dispatc
               <span className="row__num">✓</span>
               <span className="row__main">
                 <span className="row__name">{swap ? swap.name : e.name}</span>
-                {swap && <span className="row__sub">Counted as {e.name}</span>}
+                {swap && <span className="row__sub">{pick(`Counted as ${e.name}`, `算作${e.name}`)}</span>}
               </span>
             </li>
           ) : null;
@@ -47,14 +48,14 @@ export function SummaryScreen({ session, dispatch }: { session: Session; dispatc
 
       <div className="actions actions--sticky">
         <button type="button" className="btn btn--primary" onClick={() => dispatch({ type: 'restart', now: Date.now() })}>
-          Do it again
+          {pick('Do it again', '再练一次')}
         </button>
         <button type="button" className="btn btn--secondary" onClick={() => dispatch({ type: 'newWorkout' })}>
-          New workout
+          {pick('New workout', '新训练')}
         </button>
         {canUndo(session) && (
           <button type="button" className="link link--center" onClick={() => dispatch({ type: 'undo' })}>
-            Undo last
+            {pick('Undo last', '撤销上一步')}
           </button>
         )}
       </div>

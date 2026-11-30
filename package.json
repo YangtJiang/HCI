@@ -6,8 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "dev:zh": "vite --mode zh",
+    "build:zh": "vite build --mode zh --outDir dist/zh --emptyOutDir",
+    "build:all": "npm run build && npm run build:zh",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run && vitest run --mode zh src/zh-build.test.ts",
     "test:watch": "vitest",
     "icons": "node scripts/generate-icons.mjs"
   },

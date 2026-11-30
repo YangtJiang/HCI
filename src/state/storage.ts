@@ -1,9 +1,11 @@
 /** localStorage persistence with a version key and defensive loading. */
 import type { Session, SessionCore } from '../session/session';
 import { sanitizePrefs } from '../engine/preferences';
+import { pick } from '../i18n';
 import { initialState, type AppState } from './app';
 
-export const STORAGE_KEY = 'adaptive-workout-planner:v1';
+/** The Chinese build keeps its own data (both builds share one origin on GitHub Pages). */
+export const STORAGE_KEY = pick('adaptive-workout-planner:v1', 'adaptive-workout-planner:v1:zh');
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 

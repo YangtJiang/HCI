@@ -8,6 +8,16 @@ what matters most to you, then press **Done** or **Alternate** until you're fini
 Northwestern CS 330 (HCI), Group 21 ("Alternate Suggester"). No backend, no accounts: deterministic
 ranking, on-device learning and `localStorage` only. Installable as an app and works offline.
 
+**Live:** English https://yangtjiang.github.io/HCI/ · 中文 https://yangtjiang.github.io/HCI/zh/
+
+## Chinese version (中文版)
+
+The Chinese site is a separate build of the same code (`--mode zh`, see `.env.zh`), served from
+`zh/`. UI text uses `pick(english, chinese)` from `src/i18n.ts`. Library exercises have Chinese
+names in `src/data/exercise-names-zh.json` (first = display name, rest = aliases). Chinese names are
+recognized in both builds, and Chinese input like `卧推 3组8次`, `跑步 10分钟` and `平板支撑 3x45秒` is parsed.
+Each build keeps its own saved data.
+
 ## What changed after user testing (v1.0)
 
 Testing at Blomquist showed that a good recommendation isn't always an obvious one. v1.0 implements
@@ -27,14 +37,17 @@ Requires Node.js 18+.
 npm install
 npm run dev        # http://localhost:5173
 npm run dev -- --host   # also reachable from a phone on the same Wi-Fi
-npm test           # unit tests (Vitest)
+npm run dev:zh     # Chinese version
+npm test           # unit tests (Vitest), English + Chinese build checks
 npm run build      # type-check + production build into dist/
+npm run build:all  # English into dist/ and Chinese into dist/zh/
 npm run preview    # serve the production build locally
 ```
 
 ## Deploy / install on a phone
 
-`npm run build` produces a static site in `dist/` with relative paths. Upload that folder to any
+Pushing to `main` deploys both versions to GitHub Pages (`.github/workflows/deploy.yml`).
+`npm run build:all` produces a static site in `dist/` with relative paths. Upload that folder to any
 static host (GitHub Pages, Netlify, Vercel, a university web space). Then open the site on a phone and use
 **Add to Home Screen** (iOS Safari) or **Install app** (Android Chrome). Once opened, it works offline
 (service worker in `public/sw.js`). All data stays in the browser on that device.

@@ -68,7 +68,7 @@ export function normalizeName(raw: string): string {
   const base = raw
     .toLowerCase()
     .replace(/['’]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^a-z0-9一-鿿]+/g, ' ')
     .trim();
   const tokens: string[] = [];
   for (const t of base.split(' ')) {
@@ -84,6 +84,7 @@ export function normalizeName(raw: string): string {
  * "DB" or "OHP"), so showing the full library name is clearer than the user's own text.
  */
 export function isShorthand(raw: string): boolean {
+  if (CJK.test(raw)) return false; // Chinese names are kept as the user wrote them
   const tokens = raw.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
   return tokens.length <= 1 || tokens.some((t) => t in ABBREVIATIONS && ABBREVIATIONS[t] !== t);
 }
@@ -120,6 +121,8 @@ function withinOneEdit(a: string, b: string): boolean {
 }
 
 function tokenEq(a: string, b: string): boolean {
+  // No typo tolerance for Chinese: one character is a whole word (宽 "wide" vs 窄 "narrow").
+  if (CJK.test(a) || CJK.test(b)) return a === b;
   return a === b || (a.length >= 5 && b.length >= 5 && withinOneEdit(a, b));
 }
 
@@ -144,6 +147,8 @@ export interface MatchResult {
   quality: MatchQuality;
   meta: ExerciseMeta;
 }
+
+const CJK = /[一-鿿]/;
 
 const FALLBACK_META: ExerciseMeta = { movement: 'other', primary: [], secondary: [], fatigue: 3 };
 
@@ -177,6 +182,19 @@ export function matchExercise(rawName: string): MatchResult {
     }
   }
   if (best && best.score >= 0.6) return { entry: best.a.entry, quality: 'close', meta: metaOf(best.a.entry) };
+
+  // Chinese has no spaces between words: accept the longest Chinese name contained in the
+  // input, e.g. "宽距高位下拉" → 高位下拉 (Lat Pulldown).
+  if (CJK.test(normalized)) {
+    const compact = normalized.replace(/ /g, '');
+    let hit: AliasIndexEntry | null = null;
+    for (const a of ALIAS_INDEX) {
+      if (a.normalized.length >= 2 && CJK.test(a.normalized) && compact.includes(a.normalized)) {
+        if (!hit || a.normalized.length > hit.normalized.length) hit = a;
+      }
+    }
+    if (hit) return { entry: hit.entry, quality: 'close', meta: metaOf(hit.entry) };
+  }
 
   const guessed = guessFromKeywords(input);
   if (guessed) return { entry: null, quality: 'guess', meta: guessed };

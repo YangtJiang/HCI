@@ -2,6 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
+import { isZh } from './i18n';
+
+if (isZh) {
+  document.documentElement.lang = 'zh-CN';
+  document.title = '换个动作 · 训练助手';
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

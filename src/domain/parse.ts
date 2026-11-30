@@ -2,6 +2,7 @@ import { CATALOG_BY_ID } from './catalog';
 import { estimateMinutes } from './estimate';
 import { isShorthand, matchExercise, normalizeName } from './match';
 import type { Exercise, ExerciseMeta, Workout } from './types';
+import { pick } from '../i18n';
 
 export interface ParsedLine {
   name: string;
@@ -10,7 +11,7 @@ export interface ParsedLine {
   durationMinutes: number | null;
 }
 
-const UNIT = '(?:s|sec|secs|seconds|m|min|mins|minutes)';
+const UNIT = '(?:s|sec|secs|seconds|m|min|mins|minutes|秒|分钟|分)';
 const REPS = `(\\d+(?:\\s*[-–/]\\s*\\d+)*(?:\\s*${UNIT})?|amrap|max|failure)`;
 
 /** "3x8", "3 x 8-10", "4×30s", "3*12", "3xAMRAP" */
@@ -21,6 +22,12 @@ const SETS_OF_REPS = new RegExp(`(\\d+)\\s*sets?(?:\\s*(?:of|x|×)?\\s*${REPS})?
 const REPS_ONLY = /(\d+(?:\s*[-–]\s*\d+)?)\s*reps?\b/i;
 /** "10 min", "20 minutes", "45s" (a duration with no sets) */
 const DURATION = /(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds|m|min|mins|minutes)\b/i;
+/** Chinese: "3组8次", "4组 x 10", "3组" */
+const SETS_ZH = /(\d+)\s*组\s*(?:[x×*]\s*)?(?:(\d+(?:\s*[-–~]\s*\d+)?)\s*(?:次|个|下)?)?/;
+/** Chinese: "12次" */
+const REPS_ZH = /(\d+(?:\s*[-–~]\s*\d+)?)\s*(?:次|个|下)/;
+/** Chinese: "10分钟", "30秒" */
+const DURATION_ZH = /(\d+(?:\.\d+)?)\s*(分钟|分|秒)/;
 
 /** Parts of a line that are not part of the name: loads, RPE, notes in parentheses. */
 const NOISE = [
@@ -33,7 +40,7 @@ const NOISE = [
 ];
 
 function cleanReps(r: string): string {
-  return r.replace(/\s+/g, '').replace('–', '-').replace(/^(\d+(?:\.\d+)?)(m|min|mins|minutes)$/i, '$1 min').replace(
+  return r.replace(/\s+/g, '').replace(/[–~]/, '-').replace(/秒$/, 's').replace(/(?:分钟|分)$/, 'min').replace(/^(\d+(?:\.\d+)?)(m|min|mins|minutes)$/i, '$1 min').replace(
     /^(\d+(?:\.\d+)?)(s|sec|secs|seconds)$/i,
     '$1s',
   ).replace(/^(amrap|max|failure)$/i, (m) => (m.toLowerCase() === 'amrap' ? 'AMRAP' : m.toLowerCase()));
@@ -42,7 +49,7 @@ function cleanReps(r: string): string {
 /** Split text into exercise lines: newlines, semicolons, and commas that start a new name. */
 export function splitLines(text: string): string[] {
   return text
-    .split(/\r?\n|;|,(?=\s*[A-Za-z])/)
+    .split(/\r?\n|[;；]|[,，、](?=\s*[A-Za-z一-鿿])/)
     .map((l) => l.trim())
     .filter((l) => l.length > 0);
 }
@@ -51,7 +58,8 @@ export function splitLines(text: string): string[] {
 export function isHeading(line: string): boolean {
   const t = line.trim();
   if (/^#+\s*\S/.test(t)) return true;
-  if (/:\s*$/.test(t) && !/\d/.test(t)) return true;
+  if (/[:：]\s*$/.test(t) && !/\d/.test(t)) return true;
+  if (/^(推|拉|腿|胸|背|肩|手臂|上肢|下肢|全身)(日|天|训练)?[:：]?$/.test(t)) return true;
   return /^(push|pull|legs?|upper|lower|full body|chest|back|arms?|shoulders?)(\s+(day|workout|session))?\s*:?$/i.test(t);
 }
 
@@ -65,7 +73,12 @@ export function parseLine(raw: string): ParsedLine | null {
 
   const sxr = line.match(SETS_X_REPS);
   const sor = sxr ? null : line.match(SETS_OF_REPS);
-  if (sxr) {
+  const szh = sxr || sor ? null : line.match(SETS_ZH);
+  if (szh) {
+    sets = parseInt(szh[1], 10);
+    reps = szh[2] ? cleanReps(szh[2]) : null;
+    line = line.replace(szh[0], ' ');
+  } else if (sxr) {
     sets = parseInt(sxr[1], 10);
     reps = cleanReps(sxr[2]);
     line = line.replace(sxr[0], ' ');
@@ -74,17 +87,17 @@ export function parseLine(raw: string): ParsedLine | null {
     reps = sor[2] ? cleanReps(sor[2]) : null;
     line = line.replace(sor[0], ' ');
   } else {
-    const ro = line.match(REPS_ONLY);
+    const ro = line.match(REPS_ONLY) ?? line.match(REPS_ZH);
     if (ro) {
       reps = cleanReps(ro[1]);
       line = line.replace(ro[0], ' ');
     }
   }
   if (sets === null) {
-    const d = line.match(DURATION);
+    const d = line.match(DURATION) ?? line.match(DURATION_ZH);
     if (d) {
       const n = parseFloat(d[1]);
-      durationMinutes = /^m/i.test(d[2]) ? n : n / 60;
+      durationMinutes = /^(m|分)/i.test(d[2]) ? n : n / 60;
       if (durationMinutes < 1) {
         reps = `${Math.round(n)}s`;
         durationMinutes = null;
@@ -97,9 +110,10 @@ export function parseLine(raw: string): ParsedLine | null {
   const name = line
     .replace(/\b(reps?|sets?|each( side| arm| leg)?|per side)\b/gi, ' ')
     .replace(/\s+/g, ' ')
-    .replace(/^[\s\-–:|,.]+|[\s\-–:|,.]+$/g, '')
+    .replace(/^[\s\-–:|,.：，。、]+|[\s\-–:|,.：，。、]+$/g, '')
+    .replace(/^(?:每组|每边|每侧)|(?:每组|每边|每侧|组|次|个)$/g, '')
     .trim();
-  if (!name || !/[a-z]/i.test(name)) return null;
+  if (!name || !/[a-z一-鿿]/i.test(name)) return null;
   return { name, sets, reps, durationMinutes };
 }
 
@@ -160,7 +174,7 @@ export function parseWorkout(text: string, overrides: MetaOverrides = {}): Parse
   const exercises: Exercise[] = [];
   for (const raw of splitLines(text)) {
     if (isHeading(raw)) {
-      if (!title && exercises.length === 0) title = tidyName(raw.replace(/^#+\s*/, '').replace(/:\s*$/, '').trim());
+      if (!title && exercises.length === 0) title = tidyName(raw.replace(/^#+\s*/, '').replace(/[:：]\s*$/, '').trim());
       continue;
     }
     const line = parseLine(raw);
@@ -179,10 +193,10 @@ export function suggestWorkoutName(exercises: Exercise[]): string {
     if (ms.some((m) => ['quads', 'glutes', 'hamstrings', 'calves', 'adductors'].includes(m))) score.legs++;
   }
   const total = score.push + score.pull + score.legs;
-  if (total === 0) return 'Workout';
+  if (total === 0) return pick('Workout', '训练');
   const [top, n] = (Object.entries(score) as [keyof typeof score, number][]).sort((a, b) => b[1] - a[1])[0];
-  if (n / total < 0.6) return score.push + score.pull > 0 && score.legs === 0 ? 'Upper body' : 'Full body';
-  return { push: 'Push day', pull: 'Pull day', legs: 'Leg day' }[top];
+  if (n / total < 0.6) return score.push + score.pull > 0 && score.legs === 0 ? pick('Upper body', '上肢') : pick('Full body', '全身');
+  return pick({ push: 'Push day', pull: 'Pull day', legs: 'Leg day' }, { push: '推日', pull: '拉日', legs: '腿日' })[top];
 }
 
 export function createWorkout(text: string, overrides: MetaOverrides, now: number, id?: string): Workout {

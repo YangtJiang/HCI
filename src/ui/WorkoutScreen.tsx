@@ -14,6 +14,7 @@ import {
 import { remainingExercises } from '../engine/rank';
 import { explainCurrent, feedbackText } from '../session/explain';
 import { Sheet, type Dispatch } from './common';
+import { pick } from '../i18n';
 
 function useNow(intervalMs: number) {
   const [now, setNow] = useState(() => Date.now());
@@ -39,13 +40,13 @@ export function WorkoutScreen({ session, dispatch }: { session: Session; dispatc
   return (
     <main className="screen screen--workout">
       <header className="topbar">
-        <span className="progress" aria-label={`${done} of ${total} done`}>
+        <span className="progress" aria-label={pick(`${done} of ${total} done`, `已完成 ${done}/${total}`)}>
           {Math.min(done + 1, total)} / {total}
         </span>
         <span className="topbar__right">
-          {left !== null && <span className="time-left">{Math.round(left)} min left</span>}
+          {left !== null && <span className="time-left">{pick(`${Math.round(left)} min left`, `剩 ${Math.round(left)} 分钟`)}</span>}
           <button type="button" className="topbar__btn" onClick={() => setPlanOpen(true)}>
-            Plan
+            {pick('Plan', '计划')}
           </button>
         </span>
       </header>
@@ -56,7 +57,7 @@ export function WorkoutScreen({ session, dispatch }: { session: Session; dispatc
             <span>{feedbackText({ ...last, name: lastName })}</span>
             {canUndo(session) && (
               <button type="button" className="link" onClick={() => dispatch({ type: 'undo' })}>
-                Undo
+                {pick('Undo', '撤销')}
               </button>
             )}
           </p>
@@ -73,16 +74,16 @@ export function WorkoutScreen({ session, dispatch }: { session: Session; dispatc
             {context.tag && <p className={`card__tag card__tag--${context.kind}`}>{context.tag}</p>}
             <h1 className="card__name">{current.name}</h1>
             <p className="card__sets">{formatSetsReps(current.sets, current.reps) || ' '}</p>
-            <p className="card__time">~{current.minutes} min</p>
+            <p className="card__time">{pick(`~${current.minutes} min`, `约 ${current.minutes} 分钟`)}</p>
             {context.reason && <p className="card__reason">{context.reason}</p>}
           </section>
 
           <div className="actions actions--workout">
             <button type="button" className="btn btn--primary btn--huge" onClick={() => dispatch({ type: 'done', now: Date.now() })}>
-              Done
+              {pick('Done', '完成')}
             </button>
             <button type="button" className="btn btn--secondary btn--huge" onClick={() => dispatch({ type: 'alternate', now: Date.now() })}>
-              Alternate
+              {pick('Alternate', '换一个')}
             </button>
           </div>
         </>
@@ -91,18 +92,18 @@ export function WorkoutScreen({ session, dispatch }: { session: Session; dispatc
       {onHold && (
         <>
           <section className="card card--empty">
-            <h1 className="card__name card__name--small">Everything left is on hold</h1>
-            <p className="card__time">{remainingExercises(session.exercises, session.doneIds).length} to go</p>
+            <h1 className="card__name card__name--small">{pick('Everything left is on hold', '剩下的都推后了')}</h1>
+            <p className="card__time">{pick(`${remainingExercises(session.exercises, session.doneIds).length} to go`, `还剩 ${remainingExercises(session.exercises, session.doneIds).length} 个`)}</p>
           </section>
           <div className="actions actions--workout">
             <button type="button" className="btn btn--primary btn--huge" onClick={() => dispatch({ type: 'retry', now: Date.now() })}>
-              Try them again
+              {pick('Try them again', '再试一次')}
             </button>
             <button type="button" className="btn btn--secondary btn--huge" onClick={() => setPlanOpen(true)}>
-              Choose one
+              {pick('Choose one', '自己选')}
             </button>
             <button type="button" className="link link--center" onClick={() => dispatch({ type: 'finish', now: Date.now() })}>
-              End workout
+              {pick('End workout', '结束训练')}
             </button>
           </div>
         </>
@@ -114,11 +115,11 @@ export function WorkoutScreen({ session, dispatch }: { session: Session; dispatc
 }
 
 const STATUS_LABEL: Record<ExerciseStatus, string> = {
-  done: 'Done',
-  current: 'Now',
-  'on-hold': 'Do now',
-  later: 'Do now',
-  pending: 'Do now',
+  done: pick('Done', '已完成'),
+  current: pick('Now', '当前'),
+  'on-hold': pick('Do now', '现在做'),
+  later: pick('Do now', '现在做'),
+  pending: pick('Do now', '现在做'),
 };
 
 function PlanSheet({ session, dispatch, onClose }: { session: Session; dispatch: Dispatch; onClose: () => void }) {
@@ -150,14 +151,14 @@ function PlanSheet({ session, dispatch, onClose }: { session: Session; dispatch:
                     <span className="row__name">{e.name}</span>
                     <span className="row__sub">
                       {[
-                        swap ? (status === 'done' ? `Done as ${swap.name}` : `Now as ${swap.name}`) : formatSetsReps(e.sets, e.reps),
-                        status === 'on-hold' || status === 'later' ? 'Put off · still planned' : '',
+                        swap ? (status === 'done' ? pick(`Done as ${swap.name}`, `已用${swap.name}完成`) : pick(`Now as ${swap.name}`, `正在用${swap.name}代替`)) : formatSetsReps(e.sets, e.reps),
+                        status === 'on-hold' || status === 'later' ? pick('Put off · still planned', '已推后 · 仍在计划中') : '',
                       ]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
                   </span>
-                  <span className="row__status">{selectable ? 'Do now' : STATUS_LABEL[status]}</span>
+                  <span className="row__status">{selectable ? pick('Do now', '现在做') : STATUS_LABEL[status]}</span>
                 </button>
               </li>
             );
@@ -166,17 +167,17 @@ function PlanSheet({ session, dispatch, onClose }: { session: Session; dispatch:
 
       <div className="sheet__actions sheet__actions--spread">
         <button type="button" className="btn btn--ghost" disabled={!canUndo(session)} onClick={() => act({ type: 'undo' })}>
-          Undo
+          {pick('Undo', '撤销')}
         </button>
         <button
           type="button"
           className="btn btn--ghost"
           onClick={() => (confirmRestart ? act({ type: 'restart', now: Date.now() }) : setConfirmRestart(true))}
         >
-          {confirmRestart ? 'Tap to restart' : 'Restart'}
+          {confirmRestart ? pick('Tap to restart', '再点一次重新开始') : pick('Restart', '重新开始')}
         </button>
         <button type="button" className="btn btn--ghost" onClick={() => act({ type: 'finish', now: Date.now() })}>
-          Finish
+          {pick('Finish', '结束')}
         </button>
       </div>
     </Sheet>

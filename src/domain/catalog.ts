@@ -1,4 +1,6 @@
 import library from '../data/exercise-library.json';
+import zhNames from '../data/exercise-names-zh.json';
+import { isZh } from '../i18n';
 import { MOVEMENT_LABELS, MUSCLE_LABELS } from './labels';
 import type { Equipment, ExerciseMeta, Fatigue, Movement, Muscle } from './types';
 
@@ -54,8 +56,22 @@ export function toCatalogEntry(raw: RawEntry): CatalogEntry | null {
   };
 }
 
+const ZH_NAMES = (zhNames as { names: Record<string, string[]> }).names;
+
+/**
+ * Chinese names are always recognized as aliases. In the Chinese build the Chinese name is
+ * also the display name, and the English name becomes an alias.
+ */
+function withChinese(e: CatalogEntry): CatalogEntry {
+  const zh = ZH_NAMES[e.id] ?? [];
+  if (zh.length === 0) return e;
+  if (isZh) return { ...e, name: zh[0], aliases: [e.name, ...e.aliases, ...zh.slice(1)] };
+  return { ...e, aliases: [...e.aliases, ...zh] };
+}
+
 export const CATALOG: CatalogEntry[] = (library.exercises as RawEntry[])
   .map(toCatalogEntry)
-  .filter((e): e is CatalogEntry => e !== null);
+  .filter((e): e is CatalogEntry => e !== null)
+  .map(withChinese);
 
 export const CATALOG_BY_ID: Record<string, CatalogEntry> = Object.fromEntries(CATALOG.map((c) => [c.id, c]));

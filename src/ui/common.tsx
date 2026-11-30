@@ -1,9 +1,10 @@
 import { useEffect, type ReactNode } from 'react';
 import type { Action } from '../state/app';
+import { pick } from '../i18n';
 
 export type Dispatch = (a: Action) => void;
 
-export function TopBar({ onBack, backLabel = 'Back', right }: { onBack?: () => void; backLabel?: string; right?: ReactNode }) {
+export function TopBar({ onBack, backLabel = pick('Back', '返回'), right }: { onBack?: () => void; backLabel?: string; right?: ReactNode }) {
   return (
     <header className="topbar">
       {onBack ? (
@@ -31,7 +32,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheet__head">
           <h2 className="sheet__title">{title}</h2>
-          <button type="button" className="sheet__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="sheet__close" onClick={onClose} aria-label={pick('Close', '关闭')}>
             ✕
           </button>
         </div>
