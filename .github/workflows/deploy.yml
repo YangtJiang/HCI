@@ -27,7 +27,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run build:all
+      # English only for now. Use build:all to also publish the Chinese version at zh/.
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

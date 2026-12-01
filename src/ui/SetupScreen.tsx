@@ -4,7 +4,7 @@ import { DEMO_WORKOUTS } from '../domain/demos';
 import { parseWorkout } from '../domain/parse';
 import type { AppState } from '../state/app';
 import type { Dispatch } from './common';
-import { OTHER_LANGUAGE, pick } from '../i18n';
+import { OTHER_LANGUAGE, pick, SHOW_LANGUAGE_LINK } from '../i18n';
 
 export function SetupScreen({ state, dispatch }: { state: AppState; dispatch: Dispatch }) {
   const empty = state.draftText.trim().length === 0;
@@ -76,11 +76,13 @@ export function SetupScreen({ state, dispatch }: { state: AppState; dispatch: Di
         </p>
       )}
 
-      <p className="footnote">
-        <a className="link" href={OTHER_LANGUAGE.href} lang={pick('zh', 'en')}>
-          {OTHER_LANGUAGE.label}
-        </a>
-      </p>
+      {SHOW_LANGUAGE_LINK && (
+        <p className="footnote">
+          <a className="link" href={OTHER_LANGUAGE.href} lang={pick('zh', 'en')}>
+            {OTHER_LANGUAGE.label}
+          </a>
+        </p>
+      )}
     </main>
   );
 }

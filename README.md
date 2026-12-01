@@ -8,7 +8,7 @@ what matters most to you, then press **Done** or **Alternate** until you're fini
 Northwestern CS 330 (HCI), Group 21 ("Alternate Suggester"). No backend, no accounts: deterministic
 ranking, on-device learning and `localStorage` only. Installable as an app and works offline.
 
-**Live:** English https://yangtjiang.github.io/HCI/ · 中文 https://yangtjiang.github.io/HCI/zh/
+**Live:** https://yangtjiang.github.io/HCI/ (the Chinese build is kept in the code but not published; see below)
 
 ## Chinese version (中文版)
 
@@ -17,6 +17,9 @@ The Chinese site is a separate build of the same code (`--mode zh`, see `.env.zh
 names in `src/data/exercise-names-zh.json` (first = display name, rest = aliases). Chinese names are
 recognized in both builds, and Chinese input like `卧推 3组8次`, `跑步 10分钟` and `平板支撑 3x45秒` is parsed.
 Each build keeps its own saved data.
+
+It is currently not published. To publish it again, set `SHOW_LANGUAGE_LINK = true` in `src/i18n.ts` and
+change the deploy step in `.github/workflows/deploy.yml` back to `npm run build:all`.
 
 ## What changed after user testing (v1.0)
 
